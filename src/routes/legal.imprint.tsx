@@ -41,22 +41,13 @@ function ImprintPage() {
             </a>
           </p>
 
-          <h2 className="mt-8 text-2xl font-semibold">Umsatzsteuer-ID</h2>
+          <h2 className="mt-8 text-2xl font-semibold">Umsatzsteuer</h2>
           <p className="mt-2 text-muted-foreground">
-            Umsatzsteuer-Identifikationsnummer gemäß § 27 a UStG: wird nach Erteilung ergänzt.
+            Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).
           </p>
 
           <h2 className="mt-8 text-2xl font-semibold">Redaktionell verantwortlich</h2>
           <p className="mt-2">Joel Nicolay (Anschrift wie oben)</p>
-
-          <h2 className="mt-8 text-2xl font-semibold">EU-Streitschlichtung</h2>
-          <p className="mt-2">
-            Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS) bereit:{" "}
-            <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noreferrer" className="text-gold hover:underline">
-              https://ec.europa.eu/consumers/odr
-            </a>
-            . Unsere E-Mail-Adresse finden Sie oben im Impressum.
-          </p>
 
           <h2 className="mt-8 text-2xl font-semibold">Verbraucherstreitbeilegung</h2>
           <p className="mt-2">

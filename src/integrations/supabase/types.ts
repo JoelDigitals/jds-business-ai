@@ -335,6 +335,7 @@ export type Database = {
       }
       maybe_reset_credits: { Args: { _user_id: string }; Returns: undefined }
       redeem_code: { Args: { _code: string }; Returns: Json }
+      refresh_my_credits: { Args: never; Returns: undefined }
       touch_api_key: { Args: { _hash: string }; Returns: undefined }
       verify_api_key: { Args: { _hash: string }; Returns: string }
     }
