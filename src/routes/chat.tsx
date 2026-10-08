@@ -131,7 +131,7 @@ function ChatPage() {
 
   const send = async () => {
     if ((!input.trim() && attachments.length === 0) || !user) return;
-    if (!profile || profile.credits <= 0) { toast.error(t("tool.no.credits")); return; }
+    if (!profile) return;
     let convId = activeId;
     if (!convId) {
       const { data, error } = await supabase.from("chat_conversations")
@@ -159,9 +159,9 @@ function ChatPage() {
     });
     setSending(false);
     if (error) { toast.error(error.message); return; }
-    const res = data as { error?: string; content?: string };
-    if (res.error === "no_credits") return toast.error(t("tool.no.credits"));
+    const res = data as { error?: string; content?: string; free?: boolean };
     if (res.error) return toast.error(res.error);
+    if (res.free) toast.info("Keine Credits mehr – Antwort von der kostenlosen JDS Basis-KI.");
     setMessages([...next, { role: "assistant", content: res.content ?? "" }]);
     await refreshProfile();
   };

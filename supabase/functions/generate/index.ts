@@ -8,6 +8,43 @@ const cors = {
   "Access-Control-Max-Age": "86400",
 };
 
+// Free fallback AI (Lovable AI Gateway Responses API, streamed)
+async function freeAI(aiKey: string, instructions: string, input: any[]): Promise<string> {
+  const resp = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
+    method: "POST",
+    headers: { "Lovable-API-Key": aiKey, Authorization: `Bearer ${aiKey}`, "X-Lovable-AIG-SDK": "fetch", "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "openai/gpt-6-astra",
+      instructions: instructions + " Keep the answer concise (max ~800 words).",
+      input,
+      stream: true,
+      store: false,
+      reasoning: { effort: "low" },
+    }),
+  });
+  if (!resp.ok || !resp.body) {
+    console.error("Free AI error", resp.status, await resp.text());
+    const err: any = new Error("AI gateway error"); err.status = resp.status; throw err;
+  }
+  const reader = resp.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "", out = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith("data:")) continue;
+      const d = line.slice(5).trim();
+      if (!d || d === "[DONE]") continue;
+      try { const ev = JSON.parse(d); if (ev.type === "response.output_text.delta") out += ev.delta ?? ""; } catch { /* ignore */ }
+    }
+  }
+  return out;
+}
+
 const TOOL_COST: Record<string, number> = {
   business: 5,
   contract: 4,
@@ -72,34 +109,40 @@ Deno.serve(async (req) => {
     const cost = TOOL_COST[tool] ?? 2;
     const { data: ok, error: cErr } = await supabase.rpc("consume_credit", { _amount: cost });
     if (cErr) throw cErr;
-    if (!ok) {
-      return new Response(JSON.stringify({ error: "no_credits", cost }), { status: 402, headers: { ...cors, "Content-Type": "application/json" } });
-    }
+    const free = !ok; // fallback to free AI when credits are empty
 
     const { sys, user } = buildPrompt(tool, lang, input);
 
     const aiKey = Deno.env.get("LOVABLE_API_KEY");
     if (!aiKey) throw new Error("LOVABLE_API_KEY missing");
 
-    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [{ role: "system", content: sys }, { role: "user", content: user }],
-      }),
-    });
-
-    if (!resp.ok) {
-      const txt = await resp.text();
-      console.error("AI error", resp.status, txt);
-      if (resp.status === 429) return new Response(JSON.stringify({ error: "rate_limit" }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
-      if (resp.status === 402) return new Response(JSON.stringify({ error: "ai_credits" }), { status: 402, headers: { ...cors, "Content-Type": "application/json" } });
-      throw new Error("AI gateway error");
+    let content = "";
+    if (free) {
+      try {
+        content = await freeAI(aiKey, sys, [{ role: "user", content: user }]);
+      } catch (e: any) {
+        if (e?.status === 429) return new Response(JSON.stringify({ error: "rate_limit" }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+        throw e;
+      }
+    } else {
+      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [{ role: "system", content: sys }, { role: "user", content: user }],
+        }),
+      });
+      if (!resp.ok) {
+        const txt = await resp.text();
+        console.error("AI error", resp.status, txt);
+        if (resp.status === 429) return new Response(JSON.stringify({ error: "rate_limit" }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+        if (resp.status === 402) return new Response(JSON.stringify({ error: "ai_credits" }), { status: 402, headers: { ...cors, "Content-Type": "application/json" } });
+        throw new Error("AI gateway error");
+      }
+      const data = await resp.json();
+      content = data.choices?.[0]?.message?.content ?? "";
     }
-
-    const data = await resp.json();
-    const content: string = data.choices?.[0]?.message?.content ?? "";
 
     const { data: inserted } = await supabase.from("documents").insert({
       user_id: userData.user.id,
@@ -109,7 +152,7 @@ Deno.serve(async (req) => {
     }).select("id").single();
 
     return new Response(
-      JSON.stringify({ content, documentId: inserted?.id ?? null }),
+      JSON.stringify({ content, documentId: inserted?.id ?? null, free }),
       { headers: { ...cors, "Content-Type": "application/json" } }
     );
   } catch (e) {
