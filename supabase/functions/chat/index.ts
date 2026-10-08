@@ -8,6 +8,43 @@ const cors = {
   "Access-Control-Max-Age": "86400",
 };
 
+// Free fallback AI (Lovable AI Gateway Responses API, streamed)
+async function freeAI(aiKey: string, instructions: string, input: any[]): Promise<string> {
+  const resp = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
+    method: "POST",
+    headers: { "Lovable-API-Key": aiKey, Authorization: `Bearer ${aiKey}`, "X-Lovable-AIG-SDK": "fetch", "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "openai/gpt-6-astra",
+      instructions: instructions + " Keep the answer concise (max ~600 words).",
+      input,
+      stream: true,
+      store: false,
+      reasoning: { effort: "low" },
+    }),
+  });
+  if (!resp.ok || !resp.body) {
+    console.error("Free AI error", resp.status, await resp.text());
+    const err: any = new Error("AI gateway error"); err.status = resp.status; throw err;
+  }
+  const reader = resp.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "", out = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith("data:")) continue;
+      const d = line.slice(5).trim();
+      if (!d || d === "[DONE]") continue;
+      try { const ev = JSON.parse(d); if (ev.type === "response.output_text.delta") out += ev.delta ?? ""; } catch { /* ignore */ }
+    }
+  }
+  return out;
+}
+
 // Credit cost heuristics (JDS Business AI)
 function computeCost(messages: Msg[]): number {
   const last = messages[messages.length - 1];
