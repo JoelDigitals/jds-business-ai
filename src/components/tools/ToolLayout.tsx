@@ -53,10 +53,7 @@ export function ToolLayout({ toolKey, title, buildTitle, children, initial, lega
   const cost = TOOL_COST[toolKey];
 
   const generate = async () => {
-    if (!profile || profile.credits < cost) {
-      toast.error(t("tool.no.credits"));
-      return;
-    }
+    if (!profile) return;
     setGenerating(true);
     setContent("");
     setDocId(null);
@@ -70,13 +67,12 @@ export function ToolLayout({ toolKey, title, buildTitle, children, initial, lega
       toast.error(error.message || "Fehler");
       return;
     }
-    const res = data as { error?: string; content?: string; documentId?: string };
-    if (res.error === "no_credits") return toast.error(t("tool.no.credits"));
+    const res = data as { error?: string; content?: string; documentId?: string; free?: boolean };
     if (res.error) return toast.error(res.error);
     setContent(res.content ?? "");
     setDocId(res.documentId ?? null);
     await refreshProfile();
-    toast.success("Generiert!");
+    toast.success(res.free ? "Generiert mit der kostenlosen JDS Basis-KI (keine Credits mehr)." : "Generiert!");
   };
 
   const docTitle = buildTitle(input);
@@ -159,7 +155,7 @@ export function ToolLayout({ toolKey, title, buildTitle, children, initial, lega
                 {generating ? (
                   <><Loader2 className="h-4 w-4 animate-spin" />{t("tool.generating")}</>
                 ) : (
-                  <><Sparkles className="h-4 w-4" />{t("tool.generate")} ({cost} Credits)</>
+                  <><Sparkles className="h-4 w-4" />{t("tool.generate")} ({profile && profile.credits < cost ? "Gratis Basis-KI" : `${cost} Credits`})</>
                 )}
               </Button>
             </div>

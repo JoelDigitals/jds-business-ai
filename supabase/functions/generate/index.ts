@@ -72,9 +72,7 @@ Deno.serve(async (req) => {
     const cost = TOOL_COST[tool] ?? 2;
     const { data: ok, error: cErr } = await supabase.rpc("consume_credit", { _amount: cost });
     if (cErr) throw cErr;
-    if (!ok) {
-      return new Response(JSON.stringify({ error: "no_credits", cost }), { status: 402, headers: { ...cors, "Content-Type": "application/json" } });
-    }
+    const free = !ok; // fallback to free AI when credits are empty
 
     const { sys, user } = buildPrompt(tool, lang, input);
 
@@ -85,8 +83,9 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: free ? "google/gemini-2.5-flash-lite" : "google/gemini-2.5-flash",
         messages: [{ role: "system", content: sys }, { role: "user", content: user }],
+        ...(free ? { max_tokens: 3000 } : {}),
       }),
     });
 
@@ -109,7 +108,7 @@ Deno.serve(async (req) => {
     }).select("id").single();
 
     return new Response(
-      JSON.stringify({ content, documentId: inserted?.id ?? null }),
+      JSON.stringify({ content, documentId: inserted?.id ?? null, free }),
       { headers: { ...cors, "Content-Type": "application/json" } }
     );
   } catch (e) {

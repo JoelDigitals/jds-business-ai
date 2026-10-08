@@ -59,12 +59,12 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
     }
 
-    const cost = computeCost(messages);
+    let cost = computeCost(messages);
     const { data: ok, error: cErr } = await supabase.rpc("consume_credit", { _amount: cost });
     if (cErr) throw cErr;
-    if (!ok) {
-      return new Response(JSON.stringify({ error: "no_credits", cost }), { status: 402, headers: { ...cors, "Content-Type": "application/json" } });
-    }
+    // No credits left -> free fallback AI (lighter model, shorter answers)
+    const free = !ok;
+    if (free) cost = 0;
 
     const langName = lang === "en" ? "English" : "German (Deutsch)";
     const sys = {
@@ -103,8 +103,9 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: free ? "google/gemini-2.5-flash-lite" : "google/gemini-2.5-flash",
         messages: [sys, ...apiMessages],
+        ...(free ? { max_tokens: 1500 } : {}),
       }),
     });
 
@@ -140,7 +141,7 @@ Deno.serve(async (req) => {
     });
     await supabase.from("chat_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
 
-    return new Response(JSON.stringify({ content, cost }), { headers: { ...cors, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ content, cost, free }), { headers: { ...cors, "Content-Type": "application/json" } });
   } catch (e) {
     console.error(e);
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "unknown" }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
