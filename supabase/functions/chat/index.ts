@@ -99,26 +99,38 @@ Deno.serve(async (req) => {
       return { role: m.role, content: textContent };
     });
 
-    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: free ? "google/gemini-2.5-flash-lite" : "google/gemini-2.5-flash",
-        messages: [sys, ...apiMessages],
-        ...(free ? { max_tokens: 1500 } : {}),
-      }),
-    });
-
-    if (!resp.ok) {
-      const txt = await resp.text();
-      console.error("AI error", resp.status, txt);
-      if (resp.status === 429) return new Response(JSON.stringify({ error: "rate_limit" }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
-      if (resp.status === 402) return new Response(JSON.stringify({ error: "ai_credits" }), { status: 402, headers: { ...cors, "Content-Type": "application/json" } });
-      throw new Error("AI gateway error");
+    let content = "";
+    if (free) {
+      const input = apiMessages.map((m: any) => ({
+        role: m.role,
+        content: typeof m.content === "string"
+          ? m.content
+          : m.content.map((p: any) => p.type === "image_url"
+              ? { type: "input_image", image_url: p.image_url.url }
+              : { type: "input_text", text: p.text }),
+      }));
+      try {
+        content = await freeAI(aiKey, sys.content, input);
+      } catch (e: any) {
+        if (e?.status === 429) return new Response(JSON.stringify({ error: "rate_limit" }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+        throw e;
+      }
+    } else {
+      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "google/gemini-2.5-flash", messages: [sys, ...apiMessages] }),
+      });
+      if (!resp.ok) {
+        const txt = await resp.text();
+        console.error("AI error", resp.status, txt);
+        if (resp.status === 429) return new Response(JSON.stringify({ error: "rate_limit" }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+        if (resp.status === 402) return new Response(JSON.stringify({ error: "ai_credits" }), { status: 402, headers: { ...cors, "Content-Type": "application/json" } });
+        throw new Error("AI gateway error");
+      }
+      const data = await resp.json();
+      content = data.choices?.[0]?.message?.content ?? "";
     }
-
-    const data = await resp.json();
-    const content: string = data.choices?.[0]?.message?.content ?? "";
 
     const last = messages[messages.length - 1];
     if (last?.role === "user") {
