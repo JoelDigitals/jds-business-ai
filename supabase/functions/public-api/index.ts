@@ -16,6 +16,35 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
 
+// Fallback providers (OpenRouter -> Groq). Text only.
+async function externalAI(msgs: Array<{ role: string; content: unknown }>): Promise<{ content: string; model: string } | null> {
+  const textMsgs = msgs.map((m) => ({
+    role: m.role,
+    content: typeof m.content === "string"
+      ? m.content
+      : Array.isArray(m.content) ? (m.content as any[]).filter((p) => p?.type === "text").map((p) => p.text).join("\n") : String(m.content ?? ""),
+  }));
+  const providers = [
+    { name: "openrouter", key: Deno.env.get("OPENROUTER_API_KEY"), url: "https://openrouter.ai/api/v1/chat/completions", model: Deno.env.get("OPENROUTER_MODEL") || "meta-llama/llama-3.3-70b-instruct:free" },
+    { name: "groq", key: Deno.env.get("GROQ_API_KEY"), url: "https://api.groq.com/openai/v1/chat/completions", model: Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile" },
+  ];
+  for (const p of providers) {
+    if (!p.key) continue;
+    try {
+      const r = await fetch(p.url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${p.key}`, "Content-Type": "application/json", "HTTP-Referer": "https://jds-business-ai.de", "X-Title": "JDS Business AI" },
+        body: JSON.stringify({ model: p.model, messages: textMsgs }),
+      });
+      if (!r.ok) { console.error(p.name, r.status, await r.text()); continue; }
+      const d = await r.json();
+      const c = d.choices?.[0]?.message?.content;
+      if (c) return { content: c, model: `${p.name}:${p.model}` };
+    } catch (e) { console.error(p.name, e); }
+  }
+  return null;
+}
+
 type Tool = "business" | "imprint" | "privacy" | "legal" | "contract" | "general";
 
 function buildSystem(lang: string, tool: Tool) {
@@ -107,23 +136,28 @@ Deno.serve(async (req) => {
       return json({ error: "unknown_action", hint: "Use /public-api/chat or /public-api/document" }, 404);
     }
 
-    const model = (body.model as string) || "google/gemini-2.5-flash";
-    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages }),
-    });
-
-    if (!resp.ok) {
-      const txt = await resp.text();
-      console.error("AI error", resp.status, txt);
-      if (resp.status === 429) return json({ error: "rate_limit" }, 429);
-      if (resp.status === 402) return json({ error: "ai_credits" }, 402);
-      return json({ error: "ai_error" }, 502);
+    let model = (body.model as string) || "google/gemini-2.5-flash";
+    let content = "";
+    try {
+      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, messages }),
+      });
+      if (!resp.ok) {
+        console.error("AI error", resp.status, await resp.text());
+        throw new Error("AI gateway error " + resp.status);
+      }
+      const data = await resp.json();
+      content = data.choices?.[0]?.message?.content ?? "";
+      if (!content) throw new Error("empty");
+    } catch (e) {
+      console.error("Lovable AI failed, trying OpenRouter/Groq", e);
+      const fb = await externalAI(messages);
+      if (!fb) return json({ error: "ai_unavailable" }, 503);
+      content = fb.content;
+      model = fb.model;
     }
-
-    const data = await resp.json();
-    const content: string = data.choices?.[0]?.message?.content ?? "";
 
     // Persist document when action=document
     let documentId: string | null = null;
