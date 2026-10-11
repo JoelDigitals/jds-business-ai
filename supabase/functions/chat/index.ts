@@ -17,8 +17,8 @@ async function externalAI(msgs: any[]): Promise<string | null> {
       : (m.content as any[]).filter((p) => p.type === "text").map((p) => p.text).join("\n") || "(Bild-Anhang wird von dieser KI nicht unterstützt)",
   }));
   const providers = [
-    { name: "openrouter", key: Deno.env.get("OPENROUTER_API_KEY"), url: "https://openrouter.ai/api/v1/chat/completions", model: Deno.env.get("OPENROUTER_MODEL") || "meta-llama/llama-3.3-70b-instruct:free" },
-    { name: "groq", key: Deno.env.get("GROQ_API_KEY"), url: "https://api.groq.com/openai/v1/chat/completions", model: Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile" },
+    { name: "groq", key: Deno.env.get("GROQ_API_KEY"), url: "https://api.groq.com/openai/v1/chat/completions", model: Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b" },
+    { name: "openrouter", key: Deno.env.get("OPENROUTER_API_KEY"), url: "https://openrouter.ai/api/v1/chat/completions", model: Deno.env.get("OPENROUTER_MODEL") || "openrouter/free" },
   ];
   for (const p of providers) {
     if (!p.key) continue;
