@@ -117,13 +117,9 @@ Deno.serve(async (req) => {
     if (!aiKey) throw new Error("LOVABLE_API_KEY missing");
 
     let content = "";
+    try {
     if (free) {
-      try {
-        content = await freeAI(aiKey, sys, [{ role: "user", content: user }]);
-      } catch (e: any) {
-        if (e?.status === 429) return new Response(JSON.stringify({ error: "rate_limit" }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
-        throw e;
-      }
+      content = await freeAI(aiKey, sys, [{ role: "user", content: user }]);
     } else {
       const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -134,14 +130,18 @@ Deno.serve(async (req) => {
         }),
       });
       if (!resp.ok) {
-        const txt = await resp.text();
-        console.error("AI error", resp.status, txt);
-        if (resp.status === 429) return new Response(JSON.stringify({ error: "rate_limit" }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
-        if (resp.status === 402) return new Response(JSON.stringify({ error: "ai_credits" }), { status: 402, headers: { ...cors, "Content-Type": "application/json" } });
-        throw new Error("AI gateway error");
+        console.error("AI error", resp.status, await resp.text());
+        throw new Error("AI gateway error " + resp.status);
       }
       const data = await resp.json();
       content = data.choices?.[0]?.message?.content ?? "";
+    }
+    if (!content) throw new Error("empty");
+    } catch (e) {
+      console.error("Lovable AI failed, trying OpenRouter/Groq", e);
+      const fb = await externalAI([{ role: "system", content: sys }, { role: "user", content: user }]);
+      if (!fb) return new Response(JSON.stringify({ error: "ai_unavailable" }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
+      content = fb;
     }
 
     const { data: inserted } = await supabase.from("documents").insert({
