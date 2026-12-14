@@ -16,6 +16,29 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
 
+// Open-source model running in the app's Render service.
+async function localAI(messages: Array<{ role: string; content: unknown }>, maxTokens = 1024): Promise<{ content: string; model: string } | null> {
+  if (messages.some((message) => typeof message.content !== "string")) return null;
+  const apiKey = Deno.env.get("LOCAL_AI_API_KEY");
+  if (!apiKey) return null;
+  const endpoint = Deno.env.get("LOCAL_AI_PUBLIC_URL") || "https://jds-business-ai.de/api/public/local-ai";
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messages, maxTokens }),
+      signal: AbortSignal.timeout(140_000),
+    });
+    if (!response.ok) { console.error("Local AI status", response.status); return null; }
+    const data = await response.json();
+    if (typeof data.content !== "string" || !data.content.trim()) return null;
+    return { content: data.content, model: typeof data.model === "string" ? data.model : "local-open-source" };
+  } catch (error) {
+    console.error("Local AI unavailable", error instanceof Error ? error.message : "unknown");
+    return null;
+  }
+}
+
 // Fallback providers (OpenRouter -> Groq). Text only.
 async function externalAI(msgs: Array<{ role: string; content: unknown }>): Promise<{ content: string; model: string } | null> {
   const textMsgs = msgs.map((m) => ({
@@ -90,9 +113,6 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
     const lang = (body.lang as string) || "de";
-    const aiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!aiKey) return json({ error: "ai_not_configured" }, 500);
-
     let messages: Array<{ role: string; content: unknown }> = [];
     let tool: Tool = "general";
 
@@ -136,23 +156,28 @@ Deno.serve(async (req) => {
       return json({ error: "unknown_action", hint: "Use /public-api/chat or /public-api/document" }, 404);
     }
 
-    let model = (body.model as string) || "google/gemini-2.5-flash";
-    let content = "";
+    const local = await localAI(messages, action === "document" ? 1800 : 1024);
+    let model = local ? `local:${local.model}` : ((body.model as string) || "google/gemini-2.5-flash");
+    let content = local?.content ?? "";
     try {
-      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages }),
-      });
-      if (!resp.ok) {
-        console.error("AI error", resp.status, await resp.text());
-        throw new Error("AI gateway error " + resp.status);
+      if (!content) {
+        const aiKey = Deno.env.get("LOVABLE_API_KEY");
+        if (!aiKey) throw new Error("LOVABLE_API_KEY missing");
+        const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model, messages }),
+        });
+        if (!resp.ok) {
+          console.error("AI error", resp.status, await resp.text());
+          throw new Error("AI gateway error " + resp.status);
+        }
+        const data = await resp.json();
+        content = data.choices?.[0]?.message?.content ?? "";
+        if (!content) throw new Error("empty");
       }
-      const data = await resp.json();
-      content = data.choices?.[0]?.message?.content ?? "";
-      if (!content) throw new Error("empty");
     } catch (e) {
-      console.error("Lovable AI failed, trying OpenRouter/Groq", e);
+      console.error("Local/Lovable AI failed, trying OpenRouter/Groq", e);
       const fb = await externalAI(messages);
       if (!fb) return json({ error: "ai_unavailable" }, 503);
       content = fb.content;

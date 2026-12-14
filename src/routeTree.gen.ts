@@ -30,6 +30,7 @@ import { Route as ToolsContractRouteImport } from './routes/tools.contract'
 import { Route as ToolsImprintRouteImport } from './routes/tools.imprint'
 import { Route as ToolsLegalRouteImport } from './routes/tools.legal'
 import { Route as ToolsPrivacyRouteImport } from './routes/tools.privacy'
+import { Route as ApiPublicLocalAiRouteImport } from './routes/api/public/local-ai'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -136,6 +137,11 @@ const ToolsPrivacyRoute = ToolsPrivacyRouteImport.update({
   path: '/tools/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLocalAiRoute = ApiPublicLocalAiRouteImport.update({
+  id: '/api/public/local-ai',
+  path: '/api/public/local-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/tools/imprint': typeof ToolsImprintRoute
   '/tools/legal': typeof ToolsLegalRoute
   '/tools/privacy': typeof ToolsPrivacyRoute
+  '/api/public/local-ai': typeof ApiPublicLocalAiRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/tools/imprint': typeof ToolsImprintRoute
   '/tools/legal': typeof ToolsLegalRoute
   '/tools/privacy': typeof ToolsPrivacyRoute
+  '/api/public/local-ai': typeof ApiPublicLocalAiRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/tools/imprint': typeof ToolsImprintRoute
   '/tools/legal': typeof ToolsLegalRoute
   '/tools/privacy': typeof ToolsPrivacyRoute
+  '/api/public/local-ai': typeof ApiPublicLocalAiRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/tools/imprint'
     | '/tools/legal'
     | '/tools/privacy'
+    | '/api/public/local-ai'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/tools/imprint'
     | '/tools/legal'
     | '/tools/privacy'
+    | '/api/public/local-ai'
   id:
     | '__root__'
     | '/'
@@ -277,6 +288,7 @@ export interface FileRouteTypes {
     | '/tools/imprint'
     | '/tools/legal'
     | '/tools/privacy'
+    | '/api/public/local-ai'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -301,6 +313,7 @@ export interface RootRouteChildren {
   ToolsImprintRoute: typeof ToolsImprintRoute
   ToolsLegalRoute: typeof ToolsLegalRoute
   ToolsPrivacyRoute: typeof ToolsPrivacyRoute
+  ApiPublicLocalAiRoute: typeof ApiPublicLocalAiRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -452,6 +465,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/local-ai': {
+      id: '/api/public/local-ai'
+      path: '/api/public/local-ai'
+      fullPath: '/api/public/local-ai'
+      preLoaderRoute: typeof ApiPublicLocalAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -477,6 +497,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsImprintRoute: ToolsImprintRoute,
   ToolsLegalRoute: ToolsLegalRoute,
   ToolsPrivacyRoute: ToolsPrivacyRoute,
+  ApiPublicLocalAiRoute: ApiPublicLocalAiRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

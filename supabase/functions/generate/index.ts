@@ -8,6 +8,29 @@ const cors = {
   "Access-Control-Max-Age": "86400",
 };
 
+// Open-source model running in the app's Render service.
+async function localAI(messages: Array<{ role: string; content: unknown }>, maxTokens = 2048): Promise<{ content: string; model: string } | null> {
+  if (messages.some((message) => typeof message.content !== "string")) return null;
+  const apiKey = Deno.env.get("LOCAL_AI_API_KEY");
+  if (!apiKey) return null;
+  const endpoint = Deno.env.get("LOCAL_AI_PUBLIC_URL") || "https://jds-business-ai.de/api/public/local-ai";
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messages, maxTokens }),
+      signal: AbortSignal.timeout(140_000),
+    });
+    if (!response.ok) { console.error("Local AI status", response.status); return null; }
+    const data = await response.json();
+    if (typeof data.content !== "string" || !data.content.trim()) return null;
+    return { content: data.content, model: typeof data.model === "string" ? data.model : "local-open-source" };
+  } catch (error) {
+    console.error("Local AI unavailable", error instanceof Error ? error.message : "unknown");
+    return null;
+  }
+}
+
 // Fallback providers (OpenRouter -> Groq), OpenAI-compatible chat completions.
 async function externalAI(msgs: any[]): Promise<string | null> {
   const providers = [
@@ -136,12 +159,17 @@ Deno.serve(async (req) => {
 
     const { sys, user } = buildPrompt(tool, lang, input);
 
+    const messages = [{ role: "system", content: sys }, { role: "user", content: user }];
+    const local = await localAI(messages, free ? 1000 : 1800);
+    let content = local?.content ?? "";
+    const provider = local ? `local:${local.model}` : "external-fallback";
     const aiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!aiKey) throw new Error("LOVABLE_API_KEY missing");
+    if (!content && !aiKey) throw new Error("LOVABLE_API_KEY missing");
 
-    let content = "";
     try {
-    if (free) {
+    if (content) {
+      // The local open-source model already answered.
+    } else if (free) {
       content = await freeAI(aiKey, sys, [{ role: "user", content: user }]);
     } else {
       const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -149,7 +177,7 @@ Deno.serve(async (req) => {
         headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: "google/gemini-2.5-flash",
-          messages: [{ role: "system", content: sys }, { role: "user", content: user }],
+          messages,
         }),
       });
       if (!resp.ok) {
@@ -161,8 +189,8 @@ Deno.serve(async (req) => {
     }
     if (!content) throw new Error("empty");
     } catch (e) {
-      console.error("Lovable AI failed, trying OpenRouter/Groq", e);
-      const fb = await externalAI([{ role: "system", content: sys }, { role: "user", content: user }]);
+      console.error("Local/Lovable AI failed, trying OpenRouter/Groq", e);
+      const fb = await externalAI(messages);
       if (!fb) return new Response(JSON.stringify({ error: "ai_unavailable" }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
       content = fb;
     }
@@ -175,7 +203,7 @@ Deno.serve(async (req) => {
     }).select("id").single();
 
     return new Response(
-      JSON.stringify({ content, documentId: inserted?.id ?? null, free }),
+      JSON.stringify({ content, documentId: inserted?.id ?? null, free, provider }),
       { headers: { ...cors, "Content-Type": "application/json" } }
     );
   } catch (e) {

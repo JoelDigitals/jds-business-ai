@@ -8,6 +8,30 @@ const cors = {
   "Access-Control-Max-Age": "86400",
 };
 
+// Open-source model running in the app's Render service. Text-only requests
+// use it first; multimodal messages keep using the multimodal fallback.
+async function localAI(messages: Array<{ role: string; content: unknown }>, maxTokens = 1024): Promise<{ content: string; model: string } | null> {
+  if (messages.some((message) => typeof message.content !== "string")) return null;
+  const apiKey = Deno.env.get("LOCAL_AI_API_KEY");
+  if (!apiKey) return null;
+  const endpoint = Deno.env.get("LOCAL_AI_PUBLIC_URL") || "https://jds-business-ai.de/api/public/local-ai";
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messages, maxTokens }),
+      signal: AbortSignal.timeout(140_000),
+    });
+    if (!response.ok) { console.error("Local AI status", response.status); return null; }
+    const data = await response.json();
+    if (typeof data.content !== "string" || !data.content.trim()) return null;
+    return { content: data.content, model: typeof data.model === "string" ? data.model : "local-open-source" };
+  } catch (error) {
+    console.error("Local AI unavailable", error instanceof Error ? error.message : "unknown");
+    return null;
+  }
+}
+
 // Fallback providers (OpenRouter -> Groq), OpenAI-compatible chat completions. Text only.
 async function externalAI(msgs: any[]): Promise<string | null> {
   const textMsgs = msgs.map((m) => ({
@@ -138,9 +162,6 @@ Deno.serve(async (req) => {
       content: `You are JDS Business AI, a friendly expert business assistant. Help with strategy, marketing, finance, legal, operations, and any business question. Always respond in ${langName}. Use rich markdown formatting: headings (##, ###), **bold**, *italic*, bullet/numbered lists, tables, and \`code\` blocks where helpful. Structure long answers with clear sections. When giving legal opinions, remind that it is not formal legal advice.`,
     };
 
-    const aiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!aiKey) throw new Error("LOVABLE_API_KEY missing");
-
     // Build messages with multimodal content for images, inline text for text/pdf
     const apiMessages = messages.map((m) => {
       const atts = m.attachments ?? [];
@@ -165,9 +186,15 @@ Deno.serve(async (req) => {
       return { role: m.role, content: textContent };
     });
 
-    let content = "";
+    const local = await localAI([sys, ...apiMessages], free ? 768 : 1024);
+    let content = local?.content ?? "";
+    let provider = local ? `local:${local.model}` : "";
+    const aiKey = Deno.env.get("LOVABLE_API_KEY");
+    if (!content && !aiKey) throw new Error("LOVABLE_API_KEY missing");
     try {
-      if (free) {
+      if (content) {
+        // The local open-source model already answered.
+      } else if (free) {
         const input = apiMessages.map((m: any) => ({
           role: m.role,
           content: typeof m.content === "string"
@@ -192,10 +219,11 @@ Deno.serve(async (req) => {
       }
       if (!content) throw new Error("empty");
     } catch (e) {
-      console.error("Lovable AI failed, trying OpenRouter/Groq", e);
+      console.error("Local/Lovable AI failed, trying OpenRouter/Groq", e);
       const fb = await externalAI([sys, ...apiMessages]);
       if (!fb) return new Response(JSON.stringify({ error: "ai_unavailable" }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
       content = fb;
+      provider = "external-fallback";
     }
 
     const last = messages[messages.length - 1];
@@ -219,7 +247,7 @@ Deno.serve(async (req) => {
     });
     await supabase.from("chat_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
 
-    return new Response(JSON.stringify({ content, cost, free }), { headers: { ...cors, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ content, cost, free, provider }), { headers: { ...cors, "Content-Type": "application/json" } });
   } catch (e) {
     console.error(e);
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "unknown" }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });

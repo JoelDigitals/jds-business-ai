@@ -8,3 +8,11 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 22
+      - key: LOCAL_AI_MODEL
+        value: onnx-community/Qwen2.5-1.5B-Instruct
+      - key: LOCAL_AI_CACHE_DIR
+        value: /tmp/jds-business-ai-models
+      - key: LOCAL_AI_PORT
+        value: "3001"
+      - key: LOCAL_AI_API_KEY
+        sync: false
