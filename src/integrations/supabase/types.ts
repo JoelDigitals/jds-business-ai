@@ -26,6 +26,7 @@ export type Database = {
           usage_count: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -58,6 +59,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -83,6 +85,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           conversation_id: string
@@ -116,6 +119,7 @@ export type Database = {
           redeemed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code_id: string
           id?: string
@@ -147,6 +151,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -177,6 +182,7 @@ export type Database = {
           plan_expires_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits?: number
@@ -213,6 +219,7 @@ export type Database = {
           plan: string
           uses: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -246,6 +253,7 @@ export type Database = {
           tool: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           document_id?: string | null
@@ -275,6 +283,7 @@ export type Database = {
           tool: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           document_id?: string | null
@@ -304,6 +313,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -324,7 +334,7 @@ export type Database = {
     }
     Functions: {
       consume_credit:
-        | { Args: never; Returns: boolean }
+        | { Args: Record<PropertyKey, never>; Returns: boolean }
         | { Args: { _amount?: number }; Returns: boolean }
       has_role: {
         Args: {
@@ -335,7 +345,10 @@ export type Database = {
       }
       maybe_reset_credits: { Args: { _user_id: string }; Returns: undefined }
       redeem_code: { Args: { _code: string }; Returns: Json }
-      refresh_my_credits: { Args: never; Returns: undefined }
+      refresh_my_credits: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       touch_api_key: { Args: { _hash: string }; Returns: undefined }
       verify_api_key: { Args: { _hash: string }; Returns: string }
     }
