@@ -190,8 +190,8 @@ Deno.serve(async (req) => {
     let content = local?.content ?? "";
     let provider = local ? `local:${local.model}` : "";
     const aiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!content && !aiKey) throw new Error("LOVABLE_API_KEY missing");
     try {
+      if (!content && !aiKey) throw new Error("LOVABLE_API_KEY missing");
       if (content) {
         // The local open-source model already answered.
       } else if (free) {
@@ -203,7 +203,7 @@ Deno.serve(async (req) => {
                 ? { type: "input_image", image_url: p.image_url.url }
                 : { type: "input_text", text: p.text }),
         }));
-        content = await freeAI(aiKey, sys.content, input);
+        content = await freeAI(aiKey ?? "", sys.content, input);
       } else {
         const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
           method: "POST",

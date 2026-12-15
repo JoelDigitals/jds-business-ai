@@ -11,7 +11,13 @@ import { toast } from "sonner";
 import { Shield, Plus, Copy, Trash2, KeyRound, Code as CodeIcon } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Admin – JDS Business AI" }] }),
+  head: () => ({ meta: [
+      {"name": "description", "content": "Verwalten Sie Einlösecodes und API-Schlüssel für JDS Business AI."},
+      {"property": "og:title", "content": "Admin – JDS Business AI"},
+      {"property": "og:description", "content": "Verwalten Sie Einlösecodes und API-Schlüssel für JDS Business AI."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+{ title: "Admin – JDS Business AI" }] }),
   component: Admin,
 });
 

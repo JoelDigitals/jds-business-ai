@@ -6,7 +6,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/tools/privacy")({
-  head: () => ({ meta: [{ title: "Datenschutz – AurumAI" }] }),
+  head: () => ({ meta: [
+      {"name": "description", "content": "Erstellen Sie KI-gestützte Datenschutzvorlagen mit JDS Business AI."},
+      {"property": "og:title", "content": "Datenschutz – JDS Business AI"},
+      {"property": "og:description", "content": "Erstellen Sie KI-gestützte Datenschutzvorlagen mit JDS Business AI."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+{ title: "Datenschutz – JDS Business AI" }] }),
   component: PrivacyTool,
 });
 

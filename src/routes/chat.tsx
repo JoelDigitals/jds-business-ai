@@ -12,7 +12,13 @@ import { toast } from "sonner";
 import { Send, Plus, MessageSquare, Loader2, Sparkles, Trash2, Paperclip, X, FileText, Image as ImageIcon } from "lucide-react";
 
 export const Route = createFileRoute("/chat")({
-  head: () => ({ meta: [{ title: "KI-Chat – JDS Business AI" }] }),
+  head: () => ({ meta: [
+      {"name": "description", "content": "Chatten Sie mit JDS Business AI über Strategie, Marketing und Geschäftsdokumente."},
+      {"property": "og:title", "content": "KI-Chat – JDS Business AI"},
+      {"property": "og:description", "content": "Chatten Sie mit JDS Business AI über Strategie, Marketing und Geschäftsdokumente."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+{ title: "KI-Chat – JDS Business AI" }] }),
   component: ChatPage,
 });
 

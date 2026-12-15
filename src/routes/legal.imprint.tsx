@@ -4,6 +4,11 @@ import { Header, Footer } from "@/components/layout/Header";
 export const Route = createFileRoute("/legal/imprint")({
   head: () => ({
     meta: [
+      {"property": "og:title", "content": "Impressum – Joel Digitals"},
+      {"property": "og:description", "content": "Impressum von Joel Digitals gemäß § 5 TMG."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+
       { title: "Impressum – Joel Digitals" },
       { name: "description", content: "Impressum von Joel Digitals gemäß § 5 TMG." },
     ],

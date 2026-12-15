@@ -5,7 +5,13 @@ import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/tools/imprint")({
-  head: () => ({ meta: [{ title: "Impressum – AurumAI" }] }),
+  head: () => ({ meta: [
+      {"name": "description", "content": "Erstellen Sie eine KI-gestützte Impressum-Vorlage mit JDS Business AI."},
+      {"property": "og:title", "content": "Impressum – JDS Business AI"},
+      {"property": "og:description", "content": "Erstellen Sie eine KI-gestützte Impressum-Vorlage mit JDS Business AI."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+{ title: "Impressum – JDS Business AI" }] }),
   component: ImprintTool,
 });
 

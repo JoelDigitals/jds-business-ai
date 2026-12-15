@@ -11,7 +11,13 @@ import { Briefcase, FileText, Shield, Scale, FileSignature, Sparkles, Download, 
 import { downloadPdf } from "@/lib/pdf";
 
 export const Route = createFileRoute("/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard – AurumAI" }] }),
+  head: () => ({ meta: [
+      {"name": "description", "content": "Ihre Dokumente, Credits und Einlösecodes bei JDS Business AI."},
+      {"property": "og:title", "content": "Dashboard – JDS Business AI"},
+      {"property": "og:description", "content": "Ihre Dokumente, Credits und Einlösecodes bei JDS Business AI."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+{ title: "Dashboard – JDS Business AI" }] }),
   component: Dashboard,
 });
 

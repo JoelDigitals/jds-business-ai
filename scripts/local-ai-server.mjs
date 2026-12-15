@@ -11,6 +11,7 @@ env.cacheDir = process.env.LOCAL_AI_CACHE_DIR || "/tmp/jds-business-ai-models";
 let generatorPromise;
 let loaded = false;
 let queue = Promise.resolve();
+let pending = 0;
 
 function getGenerator() {
   if (!generatorPromise) {
@@ -55,9 +56,11 @@ async function runGeneration(messages, maxTokens) {
 }
 
 function generate(messages, maxTokens) {
+  if (pending >= 2) throw new Error("local_ai_busy");
+  pending += 1;
   const task = queue.then(() => runGeneration(messages, maxTokens));
   queue = task.catch(() => undefined);
-  return task;
+  return task.finally(() => { pending -= 1; });
 }
 
 async function readJsonBody(request) {
@@ -90,8 +93,11 @@ const server = createServer(async (request, response) => {
   const startedAt = Date.now();
   try {
     const body = await readJsonBody(request);
-    if (!Array.isArray(body.messages) || body.messages.length === 0) {
-      return sendJson(response, 400, { error: "messages_required" });
+    if (!Array.isArray(body?.messages) || body.messages.length === 0 || body.messages.length > 40 ||
+        body.messages.some((message) => !message || !["system", "user", "assistant"].includes(message.role) || typeof message.content !== "string") ||
+        body.messages.reduce((size, message) => size + message.content.length, 0) > 16_000 ||
+        (body.maxTokens !== undefined && (!Number.isInteger(body.maxTokens) || body.maxTokens < 64 || body.maxTokens > 2048))) {
+      return sendJson(response, 400, { error: "invalid_payload" });
     }
     const messages = body.messages.map((message) => ({
       role: message.role,
@@ -106,8 +112,8 @@ const server = createServer(async (request, response) => {
     });
   } catch (error) {
     console.error("[local-ai] Generation failed:", error instanceof Error ? error.message : "unknown");
-    const status = error instanceof Error && error.message === "payload_too_large" ? 413 : 500;
-    return sendJson(response, status, { error: status === 413 ? "payload_too_large" : "local_generation_failed" });
+    const status = error instanceof SyntaxError ? 400 : error instanceof Error && error.message === "payload_too_large" ? 413 : error instanceof Error && error.message === "local_ai_busy" ? 429 : 500;
+    return sendJson(response, status, { error: status === 400 ? "invalid_payload" : status === 413 ? "payload_too_large" : status === 429 ? "local_ai_busy" : "local_generation_failed" });
   }
 });
 

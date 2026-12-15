@@ -6,6 +6,9 @@ import { Sparkles, Target, Shield, Zap } from "lucide-react";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+
       { title: "Über uns – JDS Business AI" },
       { name: "description", content: "JDS Business AI – Premium KI-Plattform für Unternehmer, Selbstständige und Teams." },
       { property: "og:title", content: "Über uns – JDS Business AI" },

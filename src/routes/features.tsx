@@ -6,7 +6,12 @@ import { Briefcase, FileText, Shield, Scale, FileSignature, Download } from "luc
 export const Route = createFileRoute("/features")({
   head: () => ({
     meta: [
-      { title: "Funktionen – AurumAI" },
+      {"property": "og:title", "content": "Funktionen – JDS Business AI"},
+      {"property": "og:description", "content": "Alle KI-Tools für Ihr Business: Businessplan, Impressum, Datenschutz, Verträge und mehr."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+
+      { title: "Funktionen – JDS Business AI" },
       { name: "description", content: "Alle KI-Tools für Ihr Business: Businessplan, Impressum, Datenschutz, Verträge und mehr." },
     ],
   }),

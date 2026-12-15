@@ -6,6 +6,9 @@ import { Rocket, Building2, Store, Code2, Briefcase, GraduationCap } from "lucid
 export const Route = createFileRoute("/use-cases")({
   head: () => ({
     meta: [
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+
       { title: "Anwendungsfälle – JDS Business AI" },
       { name: "description", content: "Vom Solo-Gründer bis zum Mittelstand – sehen Sie, wie JDS Business AI Ihren Alltag beschleunigt." },
       { property: "og:title", content: "Anwendungsfälle – JDS Business AI" },

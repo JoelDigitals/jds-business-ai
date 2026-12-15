@@ -8,6 +8,11 @@ import { Check, Sparkles } from "lucide-react";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
+      {"property": "og:title", "content": "Preise – JDS Business AI"},
+      {"property": "og:description", "content": "Free, Pro und Business Pläne. Monatlich oder jährlich – bezahlen über Joel Digitals Shop."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+
       { title: "Preise – JDS Business AI" },
       { name: "description", content: "Free, Pro und Business Pläne. Monatlich oder jährlich – bezahlen über Joel Digitals Shop." },
     ],

@@ -4,6 +4,11 @@ import { Header, Footer } from "@/components/layout/Header";
 export const Route = createFileRoute("/legal/terms")({
   head: () => ({
     meta: [
+      {"property": "og:title", "content": "Nutzungsbedingungen – JDS Business AI"},
+      {"property": "og:description", "content": "Allgemeine Geschäfts- und Nutzungsbedingungen für JDS Business AI."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+
       { title: "Nutzungsbedingungen – JDS Business AI" },
       { name: "description", content: "Allgemeine Geschäfts- und Nutzungsbedingungen für JDS Business AI." },
     ],

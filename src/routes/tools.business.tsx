@@ -6,7 +6,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/tools/business")({
-  head: () => ({ meta: [{ title: "Businessplan – AurumAI" }] }),
+  head: () => ({ meta: [
+      {"name": "description", "content": "Erstellen Sie strukturierte Businesspläne mit JDS Business AI."},
+      {"property": "og:title", "content": "Businessplan – JDS Business AI"},
+      {"property": "og:description", "content": "Erstellen Sie strukturierte Businesspläne mit JDS Business AI."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+{ title: "Businessplan – JDS Business AI" }] }),
   component: BusinessTool,
 });
 

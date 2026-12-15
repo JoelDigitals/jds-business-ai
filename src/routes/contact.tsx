@@ -11,6 +11,9 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+
       { title: "Kontakt – JDS Business AI" },
       { name: "description", content: "Fragen zu JDS Business AI? Schreiben Sie uns – wir antworten innerhalb von 24 Stunden." },
       { property: "og:title", content: "Kontakt – JDS Business AI" },

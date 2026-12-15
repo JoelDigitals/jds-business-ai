@@ -5,7 +5,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/tools/legal")({
-  head: () => ({ meta: [{ title: "Rechtsassistent – AurumAI" }] }),
+  head: () => ({ meta: [
+      {"name": "description", "content": "Erhalten Sie allgemeine rechtliche Orientierung mit JDS Business AI – keine Rechtsberatung."},
+      {"property": "og:title", "content": "Rechtsassistent – JDS Business AI"},
+      {"property": "og:description", "content": "Erhalten Sie allgemeine rechtliche Orientierung mit JDS Business AI – keine Rechtsberatung."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+{ title: "Rechtsassistent – JDS Business AI" }] }),
   component: LegalTool,
 });
 

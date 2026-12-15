@@ -6,6 +6,11 @@ import { openCookieSettings } from "@/components/CookieBanner";
 export const Route = createFileRoute("/legal/privacy")({
   head: () => ({
     meta: [
+      {"property": "og:title", "content": "Datenschutzerklärung – Joel Digitals"},
+      {"property": "og:description", "content": "Datenschutzerklärung von Joel Digitals gemäß DSGVO."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+
       { title: "Datenschutzerklärung – Joel Digitals" },
       { name: "description", content: "Datenschutzerklärung von Joel Digitals gemäß DSGVO." },
     ],

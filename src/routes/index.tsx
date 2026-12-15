@@ -7,6 +7,11 @@ import { Sparkles, FileText, Shield, Scale, FileSignature, Download, Briefcase, 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      {"property": "og:title", "content": "JDS Business AI – Ihr KI Business-Assistent"},
+      {"property": "og:description", "content": "Businesspläne, Verträge, Impressum, Datenschutz, KI-Chat und Rechtsberatung per KI."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+
       { title: "JDS Business AI – Ihr KI Business-Assistent" },
       { name: "description", content: "Businesspläne, Verträge, Impressum, Datenschutz, KI-Chat und Rechtsberatung per KI." },
     ],

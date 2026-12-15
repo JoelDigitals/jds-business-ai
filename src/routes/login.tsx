@@ -10,7 +10,13 @@ import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({ meta: [{ title: "Anmelden – AurumAI" }] }),
+  head: () => ({ meta: [
+      {"name": "description", "content": "Melden Sie sich bei Ihrem JDS Business AI Konto an."},
+      {"property": "og:title", "content": "Anmelden – JDS Business AI"},
+      {"property": "og:description", "content": "Melden Sie sich bei Ihrem JDS Business AI Konto an."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+{ title: "Anmelden – JDS Business AI" }] }),
   component: Login,
 });
 

@@ -6,7 +6,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/tools/contract")({
-  head: () => ({ meta: [{ title: "Vertragsgenerator – AurumAI" }] }),
+  head: () => ({ meta: [
+      {"name": "description", "content": "Erstellen Sie KI-gestützte Vertragsvorlagen mit JDS Business AI."},
+      {"property": "og:title", "content": "Vertragsgenerator – JDS Business AI"},
+      {"property": "og:description", "content": "Erstellen Sie KI-gestützte Vertragsvorlagen mit JDS Business AI."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+{ title: "Vertragsgenerator – JDS Business AI" }] }),
   component: ContractTool,
 });
 

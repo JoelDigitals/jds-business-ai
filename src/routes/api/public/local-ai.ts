@@ -8,7 +8,7 @@ const requestSchema = z.object({
   })).min(1).max(40),
   maxTokens: z.number().int().min(64).max(2048).optional(),
 }).refine(
-  (value) => value.messages.reduce((total, message) => total + message.content.length, 0) <= 120_000,
+  (value) => value.messages.reduce((total, message) => total + message.content.length, 0) <= 16_000,
   { message: "Total message content is too large" },
 );
 
@@ -48,7 +48,27 @@ export const Route = createFileRoute("/api/public/local-ai")({
 
         let input: z.infer<typeof requestSchema>;
         try {
-          input = requestSchema.parse(await request.json());
+          const length = Number(request.headers.get("Content-Length") ?? "0");
+          if (length > 1_000_000) return json({ error: "payload_too_large" }, 413);
+          const reader = request.body?.getReader();
+          if (!reader) return json({ error: "invalid_payload" }, 400);
+          const decoder = new TextDecoder();
+          let text = "";
+          let size = 0;
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              size += value.byteLength;
+              if (size > 1_000_000) {
+                await reader.cancel();
+                return json({ error: "payload_too_large" }, 413);
+              }
+              text += decoder.decode(value, { stream: true });
+            }
+            text += decoder.decode();
+          } finally { reader.releaseLock(); }
+          input = requestSchema.parse(JSON.parse(text));
         } catch {
           return json({ error: "invalid_payload" }, 400);
         }

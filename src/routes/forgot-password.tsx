@@ -9,7 +9,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/forgot-password")({
-  head: () => ({ meta: [{ title: "Passwort vergessen – AurumAI" }] }),
+  head: () => ({ meta: [
+      {"name": "description", "content": "Fordern Sie einen Link zum Zurücksetzen Ihres JDS Business AI Passworts an."},
+      {"property": "og:title", "content": "Passwort vergessen – JDS Business AI"},
+      {"property": "og:description", "content": "Fordern Sie einen Link zum Zurücksetzen Ihres JDS Business AI Passworts an."},
+      {"property": "og:type", "content": "website"},
+      {"name": "twitter:card", "content": "summary"},
+{ title: "Passwort vergessen – JDS Business AI" }] }),
   component: Forgot,
 });
 
